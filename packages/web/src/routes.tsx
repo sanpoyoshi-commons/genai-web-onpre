@@ -22,6 +22,7 @@ import { TeamEditPage } from '@/features/teams/edit/TeamEditPage';
 import { TeamsPage } from '@/features/teams/TeamsPage';
 import { TranscribePage } from '@/features/transcribe/TranscribePage';
 import { TranslatePage } from '@/features/translate/TranslatePage';
+import { UsagePage } from '@/features/usage/UsagePage';
 import { NotFound } from '@/NotFound';
 import { ApiRequestDataFormatPage } from '@/pages/ApiRequestDataFormat';
 import { isUseCaseEnabled } from '@/utils/isUseCaseEnabled';
@@ -78,6 +79,7 @@ export const createRoutes = (): RouteObject[] => {
         isUseCaseEnabled('rag') ? { path: 'law-rag', element: <LawRagPage /> } : null,
         // ナレッジ集（汎用 RAG）も embedding profile（rag）依存。法令調査と同じ条件で点灯させる。
         isUseCaseEnabled('rag') ? { path: 'knowledge', element: <KnowledgePage /> } : null,
+        { path: 'usage', element: <UsagePage /> },
         { path: 'teams', element: <TeamsPage /> },
         { path: 'teams/create', element: <TeamCreatePage /> },
         {

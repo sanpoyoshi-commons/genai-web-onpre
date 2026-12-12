@@ -1,5 +1,5 @@
 import { act, render, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatPage } from '../../../src/features/chat/ChatPage';
 
@@ -10,6 +10,9 @@ const mockSetInputSystemContext = vi.fn();
 const mockUpdateSystemContext = vi.fn();
 const mockSetFollowing = vi.fn();
 const mockClearFiles = vi.fn();
+const mockUseLiveStatusMessage = vi.fn((_args: { startDelay?: number }) => ({
+  liveStatusMessage: '',
+}));
 
 let mockStoreState = {
   content: '',
@@ -122,9 +125,7 @@ vi.mock('@/features/chat/hooks/useSystemContext', () => ({
 }));
 
 vi.mock('@/hooks/useLiveStatusMessage', () => ({
-  useLiveStatusMessage: () => ({
-    liveStatusMessage: '',
-  }),
+  useLiveStatusMessage: (args: { startDelay?: number }) => mockUseLiveStatusMessage(args),
 }));
 
 vi.mock('@/components/PageTitle', () => ({
@@ -180,8 +181,17 @@ describe('ChatPage', () => {
     );
   };
 
+  const defaultLocation = {
+    pathname: '/chat',
+    search: '',
+    hash: '',
+    state: null,
+    key: 'default',
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useLocation).mockReturnValue(defaultLocation);
     mockStoreState = {
       content: '',
       inputSystemContext: '',
@@ -336,6 +346,36 @@ describe('ChatPage', () => {
       await waitFor(() => {
         expect(mockClearFiles).toHaveBeenCalled();
       });
+    });
+  });
+
+  describe('screen reader announcement delay', () => {
+    const lastStartDelay = () => mockUseLiveStatusMessage.mock.lastCall?.[0].startDelay;
+
+    it('delays the announcement when coming from the top chat via location.state', async () => {
+      vi.mocked(useLocation).mockReturnValue({
+        ...defaultLocation,
+        state: { content: 'テスト', systemContext: 'プロンプト', autoSubmit: true },
+      });
+
+      await act(async () => {
+        renderComponent();
+      });
+
+      expect(lastStartDelay()).toBe(3000);
+    });
+
+    it('does not delay the announcement for autoSubmit in the URL query', async () => {
+      vi.mocked(useLocation).mockReturnValue({
+        ...defaultLocation,
+        search: '?content=テスト&autoSubmit=true',
+      });
+
+      await act(async () => {
+        renderComponent();
+      });
+
+      expect(lastStartDelay()).toBe(0);
     });
   });
 });

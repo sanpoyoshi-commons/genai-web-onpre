@@ -172,6 +172,31 @@ Ollama にはその受け口が無く、api が自分で文字を取り出す（
 ことは `packages/web/tests/components/MarkdownImage.test.tsx` と
 `packages/web/tests/utils/imageSrc.test.ts` が守っている（`npm run web:test` で走る）。
 
+### 6-6. 使用量の表示の差し込み
+
+api はチャットのストリームの最後の行に、その回の使用量（`usage`。トークン数・秒数・モデル名・
+推計費用・予算の予告）を付け、`GET /api/usage` で日・モデル・機能ごとの集計を返す（-onpre の api に
+ある機能で、上流には無い）。web はこれをチャットの応答の下と使用量の画面（`/usage`）に出す。
+画面・部品・store・計算は `packages/web/src/features/usage/` に置き、上流と共有するファイルには
+**登録と受け渡しの数行だけ**を足してある。上流追従で共有ファイルを上流版にすると、その数行が消え、
+表示が黙って出なくなる（エラーにはならない）。
+
+| パス | 足した行の役割 |
+| ---- | ---------- |
+| `packages/types/src/usage.d.ts` | 追加。使用量の型（`LlmUsage`・`GetUsageResponse` など） |
+| `packages/types/src/index.d.ts` | `usage` の export 1 行 |
+| `packages/types/src/protocol.d.ts` | `StreamingChunk` に `usage?: LlmUsage` と、その import |
+| `packages/web/src/hooks/useChat.ts` | import／会話の初期化（リセット・履歴から開く・切り替え）でその画面の使用量を消す／生成の最初に対象の応答の使用量を消す／ストリームの `usage` を受け取り、応答の `messageId` で覚える |
+| `packages/web/src/features/chat/components/ChatMessage.tsx` | import／アシスタントの応答の下（生成中を除く）に `ResponseUsage` を置く |
+| `packages/web/src/routes.tsx` | import／ルート `usage` |
+| `packages/web/src/layout/constants.ts` | サイドメニューの「使用量」（常に出す） |
+
+- 使用量は会話として記録するメッセージに入れない（メモリにだけ持つ）。上流の保存の形は変えていない。
+- 差し込みが失われていないことは `packages/web/tests/features/usage/useChatUsage.test.ts`（ストリームの
+  受け取り・記録するメッセージに混ざらないこと・再生成とリセットで消えること）と
+  `packages/web/tests/features/usage/ChatMessageUsage.test.tsx`（応答の下に出ること）が守っている
+  （`npm run web:test` で走る）。
+
 ## 7. 運用注記
 
 ### 7-1. タグだけ進む現象の扱い

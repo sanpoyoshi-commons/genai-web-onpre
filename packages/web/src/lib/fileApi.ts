@@ -6,7 +6,7 @@ import {
   GetFileUploadSignedUrlResponse,
   UploadFileRequest,
 } from 'genai-web';
-import { genUApi, uploadToSignedUrl } from '@/lib/fetcher';
+import { apiPath, genUApi, uploadToSignedUrl } from '@/lib/fetcher';
 
 // ストレージ URL の解釈パターン。先に一致したものを採る（順序に意味がある）。
 const S3_URL_PATTERNS = [
@@ -89,7 +89,7 @@ export const getFileDownloadSignedUrl = async (s3Url: string) => {
 };
 
 export const deleteUploadedFile = async (fileName: string) => {
-  return genUApi.delete<DeleteFileResponse>(`file/${encodeURIComponent(fileName)}`);
+  return genUApi.delete<DeleteFileResponse>(apiPath`file/${fileName}`);
 };
 
 export const getS3Uri = (s3Url: string) => {

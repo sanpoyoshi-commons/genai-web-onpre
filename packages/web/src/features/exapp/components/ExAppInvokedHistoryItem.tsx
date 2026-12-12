@@ -11,7 +11,9 @@ import { LoadingButton } from '@/components/ui/LoadingButton';
 import { download } from '@/utils/createDownloadLink';
 import { formatDateTime } from '@/utils/formatDateTime';
 import { useGetArtifactFile } from '../hooks/useGetArtifactFile';
+import { useHistoryInputs } from '../hooks/useHistoryInputs';
 import { FileInputItem } from '../types';
+import { saveConversationHandoff } from '../utils/conversationHandoff';
 import { ExAppInvokedHistoryDeleteDialog } from './ExAppInvokedHistoryDeleteDialog';
 import { ExAppInvokeHistoryItemStatusLabel } from './ExAppInvokeHistoryItemStatusLabel';
 
@@ -34,6 +36,23 @@ export const ExAppInvokedHistoryItem = (props: Props) => {
 
   const copyTextRef = useRef<HTMLDivElement>(null);
   const [shouldShowDeleteDialog, setShouldShowDeleteDialog] = useState(false);
+
+  // 大きな入力を退避した行は、一覧に入力が載っていない。入力内容を開いたときと
+  // 「会話を続ける」を押したときに、詳細 API から 1 件だけ取り直す。
+  const { historyWithInputs, isLoadingInputs, hasInputsError, ensureInputs } =
+    useHistoryInputs(history);
+  const [continueFailed, setContinueFailed] = useState(false);
+
+  const continueConversation = async () => {
+    setContinueFailed(false);
+    const resolved = await ensureInputs();
+    if (!resolved) {
+      setContinueFailed(true);
+      return;
+    }
+    saveConversationHandoff(resolved);
+    location.href = `/apps/${resolved.teamId}/${resolved.exAppId}`;
+  };
 
   const downloadArtifact = async (fileUrl: string, displayName: string) => {
     setLoadingArtifacts((prev) => [...prev, fileUrl]);
@@ -103,30 +122,57 @@ export const ExAppInvokedHistoryItem = (props: Props) => {
         </summary>
 
         <div className='pt-2 pr-3 pb-4 pl-[calc(var(--icon-size)+(26/16*1rem))] desktop:pb-6'>
-          <Disclosure className='w-full rounded-8 border border-solid-gray-420'>
+          <Disclosure
+            className='w-full rounded-8 border border-solid-gray-420'
+            onToggle={(e) => {
+              if (e.currentTarget.open) {
+                void ensureInputs();
+              }
+            }}
+          >
             <DisclosureSummary className='w-full px-4 py-3 text-dns-17B-130'>
               <h4>入力内容</h4>
             </DisclosureSummary>
             <div className='px-4 pt-1 pb-3'>
-              <Ul>
-                {Object.keys(history.inputs ?? {}).map((key) => {
-                  if (key === 'files') {
-                    return (
-                      <li key={key} className='text-solid-gray-800'>
-                        {key}: {getFilesInfo(history.inputs[key])}
-                      </li>
-                    );
-                  } else if (key === 'conversation_histories' && shouldShowConversationHistory) {
-                    return null;
-                  } else {
-                    return (
-                      <li key={key} className='text-solid-gray-800'>
-                        {key}: {String(history.inputs[key])}
-                      </li>
-                    );
-                  }
-                })}
-              </Ul>
+              {historyWithInputs ? (
+                <Ul>
+                  {Object.keys(historyWithInputs.inputs ?? {}).map((key) => {
+                    const inputs = historyWithInputs.inputs;
+                    if (key === 'files') {
+                      return (
+                        <li key={key} className='text-solid-gray-800'>
+                          {key}: {getFilesInfo(inputs[key])}
+                        </li>
+                      );
+                    } else if (key === 'conversation_histories' && shouldShowConversationHistory) {
+                      return null;
+                    } else {
+                      return (
+                        <li key={key} className='text-solid-gray-800'>
+                          {key}: {String(inputs[key])}
+                        </li>
+                      );
+                    }
+                  })}
+                </Ul>
+              ) : hasInputsError ? (
+                <div>
+                  <p className='text-error-1'>入力内容を読み込めませんでした。</p>
+                  <LoadingButton
+                    className='mt-3'
+                    variant='outline'
+                    size='sm'
+                    type='button'
+                    onClick={() => {
+                      void ensureInputs();
+                    }}
+                  >
+                    再読み込み
+                  </LoadingButton>
+                </div>
+              ) : (
+                <p className='text-solid-gray-800'>入力内容を読み込み中...</p>
+              )}
             </div>
           </Disclosure>
           <Disclosure className='mt-4 w-full rounded-8 border border-solid-gray-420' open>
@@ -218,17 +264,24 @@ export const ExAppInvokedHistoryItem = (props: Props) => {
           </Disclosure>
           <div className='relative mt-4 flex min-h-8 flex-col items-center justify-center gap-4 desktop:mt-6 desktop:flex-row'>
             {history.status === 'COMPLETED' && shouldShowConversationHistory && (
-              <LoadingButton
-                onClick={() => {
-                  localStorage.setItem('history', JSON.stringify(history));
-                  location.href = `/apps/${history.teamId}/${history.exAppId}`;
-                }}
-                variant='outline'
-                size='lg'
-                className='w-60'
-              >
-                会話を続ける
-              </LoadingButton>
+              <div className='flex flex-col items-center gap-2'>
+                <LoadingButton
+                  onClick={() => {
+                    void continueConversation();
+                  }}
+                  loading={isLoadingInputs}
+                  variant='outline'
+                  size='lg'
+                  className='w-60'
+                >
+                  会話を続ける
+                </LoadingButton>
+                {continueFailed && (
+                  <p role='alert' className='text-error-1'>
+                    前の入力を読み込めなかったため、会話を続けられませんでした。もう一度お試しください。
+                  </p>
+                )}
+              </div>
             )}
             <Button
               onClick={() => setShouldShowDeleteDialog(true)}

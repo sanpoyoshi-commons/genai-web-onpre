@@ -46,6 +46,11 @@ export type InvokeExAppHistory = {
   exAppName: string;
   userId: string;
   inputs: Record<string, any>;
+  /**
+   * true のとき、inputs は空で返っている（大きな入力をストレージに退避した行を、一覧 API が
+   * 読まずに返したもの）。入力が要るときは詳細 API（GET /exapps/history）で取り直す。
+   */
+  inputsOffloaded?: boolean;
   outputs: string;
   createdDate: string;
   status: ExAppInvokeStatus;

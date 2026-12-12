@@ -1,4 +1,4 @@
-import { render, within } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { InvokeExAppHistory } from 'genai-web';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,13 @@ import { ExAppInvokedHistoryItem } from '../../../../src/features/exapp/componen
 vi.mock('@/utils/formatDateTime', () => ({
   formatDateTime: () => '2025年1月1日 9:00',
 }));
+
+const { mockFetchExAppHistory } = vi.hoisted(() => ({ mockFetchExAppHistory: vi.fn() }));
+vi.mock('../../../../src/features/exapp/hooks/useFetchInvokedExAppHistory', () => ({
+  useFetchExAppHistory: () => ({ fetchExAppHistory: mockFetchExAppHistory }),
+}));
+
+const HANDOFF_KEY = 'exAppConversationHandoff';
 
 describe('ExAppInvokedHistoryItem', () => {
   const mockOnReload = vi.fn();
@@ -29,7 +36,24 @@ describe('ExAppInvokedHistoryItem', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
   });
+
+  const openInputsDisclosure = (getByRole: ReturnType<typeof render>['getByRole']) => {
+    const details = getByRole('heading', { name: '入力内容' }).closest('details');
+    if (!details) {
+      throw new Error('入力内容の details が見つからない');
+    }
+    // open を変えると、jsdom がブラウザと同じく toggle イベントを送る。
+    details.open = true;
+    return details;
+  };
+
+  const offloadedHistory: InvokeExAppHistory = {
+    ...mockHistory,
+    inputs: {},
+    inputsOffloaded: true,
+  };
 
   const renderComponent = (
     props: Partial<React.ComponentProps<typeof ExAppInvokedHistoryItem>> = {},
@@ -159,5 +183,114 @@ describe('ExAppInvokedHistoryItem', () => {
     expect(getByText('ファイル一覧:')).toBeDefined();
     expect(getByRole('button', { name: 'file1.pngをダウンロード' })).toBeDefined();
     expect(getByRole('button', { name: 'file2.pdfをダウンロード' })).toBeDefined();
+  });
+
+  describe('when the list row has inputsOffloaded', () => {
+    it('fetches the detail once when the inputs are opened, and shows its inputs', async () => {
+      mockFetchExAppHistory.mockResolvedValue({
+        ...mockHistory,
+        inputs: { input1: '退避された大きな入力' },
+      });
+      const { getByRole, findByText } = renderComponent({ history: offloadedHistory });
+
+      expect(mockFetchExAppHistory).not.toHaveBeenCalled();
+
+      const details = openInputsDisclosure(getByRole);
+      expect(await findByText('input1: 退避された大きな入力')).toBeDefined();
+      expect(mockFetchExAppHistory).toHaveBeenCalledTimes(1);
+      expect(mockFetchExAppHistory).toHaveBeenCalledWith(offloadedHistory);
+
+      // 閉じて開き直しても、取り直した入力を使い、詳細 API は呼ばない。
+      const toggled = () =>
+        new Promise((resolve) => details.addEventListener('toggle', resolve, { once: true }));
+      details.open = false;
+      await toggled();
+      details.open = true;
+      await toggled();
+      expect(mockFetchExAppHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('fetches the detail once on continue conversation, and hands off its inputs', async () => {
+      mockFetchExAppHistory.mockResolvedValue({
+        ...mockHistory,
+        inputs: { input1: '退避された大きな入力' },
+      });
+      const { getByRole } = renderComponent({
+        history: offloadedHistory,
+        shouldShowConversationHistory: true,
+      });
+
+      fireEvent.click(getByRole('button', { name: '会話を続ける' }));
+
+      await waitFor(() => {
+        expect(sessionStorage.getItem(HANDOFF_KEY)).not.toBeNull();
+      });
+      expect(mockFetchExAppHistory).toHaveBeenCalledTimes(1);
+      const saved = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) ?? '{}');
+      expect(saved.inputs).toEqual({ input1: '退避された大きな入力' });
+      expect(saved.outputs).toEqual('テスト用の出力内容');
+    });
+
+    it('shows an error with a retry button when the detail cannot be loaded', async () => {
+      mockFetchExAppHistory.mockRejectedValueOnce(new Error('network'));
+      mockFetchExAppHistory.mockResolvedValueOnce({
+        ...mockHistory,
+        inputs: { input1: '退避された大きな入力' },
+      });
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { getByRole, findByText } = renderComponent({ history: offloadedHistory });
+
+      openInputsDisclosure(getByRole);
+      expect(await findByText('入力内容を読み込めませんでした。')).toBeDefined();
+
+      // 履歴の行（外側の details）は閉じたままで、中身はアクセシビリティツリーに出ないため、文言で探す。
+      const retryButton = (await findByText('再読み込み')).closest('button');
+      if (!retryButton) {
+        throw new Error('再読み込みボタンが見つからない');
+      }
+      fireEvent.click(retryButton);
+      expect(await findByText('input1: 退避された大きな入力')).toBeDefined();
+      expect(mockFetchExAppHistory).toHaveBeenCalledTimes(2);
+    });
+
+    it('stays on the page and does not hand off empty inputs when the detail cannot be loaded', async () => {
+      mockFetchExAppHistory.mockResolvedValue(null);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { getByRole, findByRole } = renderComponent({
+        history: offloadedHistory,
+        shouldShowConversationHistory: true,
+      });
+
+      fireEvent.click(getByRole('button', { name: '会話を続ける' }));
+
+      const alert = await findByRole('alert');
+      expect(alert.textContent).toContain('会話を続けられませんでした');
+      expect(sessionStorage.getItem(HANDOFF_KEY)).toBeNull();
+    });
+  });
+
+  describe('when the list row does not have inputsOffloaded', () => {
+    it('does not call the detail API when the inputs are opened', async () => {
+      const { getByRole, getByText } = renderComponent();
+
+      const details = openInputsDisclosure(getByRole);
+      await new Promise((resolve) => details.addEventListener('toggle', resolve, { once: true }));
+
+      expect(getByText('input1: テスト用の入力内容')).toBeDefined();
+      expect(mockFetchExAppHistory).not.toHaveBeenCalled();
+    });
+
+    it('does not call the detail API on continue conversation, and hands off the row as is', async () => {
+      const { getByRole } = renderComponent({ shouldShowConversationHistory: true });
+
+      fireEvent.click(getByRole('button', { name: '会話を続ける' }));
+
+      await waitFor(() => {
+        expect(sessionStorage.getItem(HANDOFF_KEY)).not.toBeNull();
+      });
+      expect(mockFetchExAppHistory).not.toHaveBeenCalled();
+      const saved = JSON.parse(sessionStorage.getItem(HANDOFF_KEY) ?? '{}');
+      expect(saved.inputs).toEqual({ input1: 'テスト用の入力内容' });
+    });
   });
 });

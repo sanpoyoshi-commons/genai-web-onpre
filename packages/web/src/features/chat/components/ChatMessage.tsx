@@ -9,6 +9,7 @@ import { BedrockIcon } from '@/components/ui/icons/BedrockIcon';
 import { FileCard } from '@/features/chat/components/FileCard';
 import { ZoomUpImage } from '@/features/chat/components/ZoomUpImage';
 import { ZoomUpVideo } from '@/features/chat/components/ZoomUpVideo';
+import { ResponseUsage } from '@/features/usage/components/ResponseUsage';
 import { useFiles } from '@/hooks/useFiles';
 import { useTyping } from '@/hooks/useTyping';
 
@@ -162,6 +163,9 @@ export const ChatMessage = (props: Props) => {
               <div className='mt-2 text-right text-dns-14N-120 text-solid-gray-536 lg:mb-0'>
                 {chatContent?.llmType}
               </div>
+            )}
+            {isAssistant && !props.loading && (
+              <ResponseUsage chatKey={pathname} messageId={chatContent?.messageId} />
             )}
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { ListTeamsResponse } from 'genai-web';
 import useSWRInfinite from 'swr/infinite';
-import { teamApiFetcher } from '@/lib/fetcher';
+import { apiPath, teamApiFetcher } from '@/lib/fetcher';
 
 export const useFetchTeams = () => {
   const getKey = (pageIndex: number, previousPageData: ListTeamsResponse) => {
@@ -12,7 +12,7 @@ export const useFetchTeams = () => {
       return 'teams';
     }
 
-    return `teams?exclusiveStartKey=${previousPageData.lastEvaluatedKey}`;
+    return apiPath`teams?exclusiveStartKey=${previousPageData.lastEvaluatedKey}`;
   };
 
   return useSWRInfinite<ListTeamsResponse>(getKey, teamApiFetcher, {

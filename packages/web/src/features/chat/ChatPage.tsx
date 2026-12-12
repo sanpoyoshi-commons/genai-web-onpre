@@ -40,7 +40,7 @@ export const ChatPage = () => {
     setShouldAutoSubmit,
   } = useChatStore();
 
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
   const { clear: clearFiles, uploadedFiles, base64Cache } = useFiles(pathname);
   const { chatId } = useParams();
   const { screen, scrollTopAnchorRef, scrollBottomAnchorRef } = useScreen();
@@ -148,7 +148,8 @@ export const ChatPage = () => {
 
   // トップチャットからの初回遷移時のみアナウンスを遅らせる
   // （ページタイトル読み上げに約2-3秒かかるため、競合を避ける）
-  const isFromTopChat = search.includes('autoSubmit=true');
+  // トップチャット（LandingForm）は URL ではなく location.state で autoSubmit を渡す。
+  const isFromTopChat = (state as { autoSubmit?: boolean } | null)?.autoSubmit === true;
   const hasCompletedFirstLoadRef = useRef(false);
   const isInitialFromTopChat = isFromTopChat && !hasCompletedFirstLoadRef.current;
 

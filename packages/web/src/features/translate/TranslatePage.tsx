@@ -6,6 +6,7 @@ import { Switch } from '@/components/ui/Switch';
 import { APP_TITLE } from '@/constants';
 import { TranslateForm } from '@/features/translate/components/TranslateForm';
 import { TranslateHeader } from '@/features/translate/components/TranslateHeader';
+import { LANGUAGES } from '@/features/translate/constants';
 import { useReset } from '@/features/translate/hooks/useReset';
 import { useSetDefaultValues } from '@/features/translate/hooks/useSetDefaultValues';
 import { useTranslateStore } from '@/features/translate/stores/useTranslateStore';
@@ -20,7 +21,7 @@ import { debounce } from '@/utils/debounce';
 export const TranslatePage = () => {
   const { sentence, additionalContext, language } = useTranslateStore();
 
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { loading, messages, postChat, clear } = useChat(pathname);
 
   const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
@@ -35,9 +36,22 @@ export const TranslatePage = () => {
 
   useSetDefaultValues();
 
+  // URL のクエリから入った値と同じあいだは、利用者がまだ何も変えていないとみなす。
+  // クエリは他サイトのリンクからでも作れるため、下書きにはするが自動翻訳のきっかけにはしない。
+  const isUnchangedFromQuery = (currentSentence: string, currentLanguage: string): boolean => {
+    if (search === '') {
+      return false;
+    }
+    const params = new URLSearchParams(search);
+    return (
+      currentSentence === (params.get('sentence') ?? '') &&
+      currentLanguage === (params.get('language') || LANGUAGES[0])
+    );
+  };
+
   // 文章の更新時にコメントを更新
   useEffect(() => {
-    if (auto) {
+    if (auto && !isUnchangedFromQuery(sentence, language)) {
       // debounce した後翻訳
       onSentenceChange(sentence, additionalContext, language, loading);
     }

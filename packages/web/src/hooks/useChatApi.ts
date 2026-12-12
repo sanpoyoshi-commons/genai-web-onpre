@@ -10,7 +10,7 @@ import {
   predictTitle,
   updateTitle,
 } from '@/lib/chatApi';
-import { genUApiFetcher } from '@/lib/fetcher';
+import { apiPath, genUApiFetcher } from '@/lib/fetcher';
 
 export const useChatApi = () => {
   return {
@@ -27,7 +27,7 @@ export const useChatApi = () => {
           return 'chats';
         }
 
-        return `chats?exclusiveStartKey=${previousPageData.lastEvaluatedKey}`;
+        return apiPath`chats?exclusiveStartKey=${previousPageData.lastEvaluatedKey}`;
       };
 
       return useSWRInfinite<ListChatsResponse>(getKey, genUApiFetcher, {
@@ -35,11 +35,11 @@ export const useChatApi = () => {
       });
     },
     findChatById: (chatId?: string) => {
-      return useSWR<FindChatByIdResponse>(chatId ? `chats/${chatId}` : null, genUApiFetcher);
+      return useSWR<FindChatByIdResponse>(chatId ? apiPath`chats/${chatId}` : null, genUApiFetcher);
     },
     listMessages: (chatId?: string) => {
       return useSWR<ListMessagesResponse>(
-        chatId ? `chats/${chatId}/messages` : null,
+        chatId ? apiPath`chats/${chatId}/messages` : null,
         genUApiFetcher,
       );
     },

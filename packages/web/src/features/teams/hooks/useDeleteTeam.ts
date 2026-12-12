@@ -1,7 +1,7 @@
 import { ListTeamsResponse } from 'genai-web';
 import { useSWRConfig } from 'swr';
 import { unstable_serialize } from 'swr/infinite';
-import { teamApi } from '@/lib/fetcher';
+import { apiPath, teamApi } from '@/lib/fetcher';
 
 export const useDeleteTeam = () => {
   const { mutate } = useSWRConfig();
@@ -10,7 +10,7 @@ export const useDeleteTeam = () => {
     deleteTeam: async (teamId: string) => {
       const key = unstable_serialize(() => `teams`);
 
-      await teamApi.delete(`teams/${teamId}`);
+      await teamApi.delete(apiPath`teams/${teamId}`);
 
       await mutate(
         key,

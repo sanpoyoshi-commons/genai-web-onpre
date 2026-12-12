@@ -78,13 +78,30 @@ describe('useSetDefaultValues', () => {
   });
 
   describe('when autoSubmit parameter is provided', () => {
-    it('sets shouldAutoSubmit to true when autoSubmit=true and content is provided', async () => {
+    it('does not auto-submit from the query string even when autoSubmit=true and content is provided', async () => {
       const { useLocation } = await import('react-router');
       vi.mocked(useLocation).mockReturnValue({
         pathname: '/chat',
         search: '?autoSubmit=true&content=test',
         hash: '',
         state: null,
+        key: 'default',
+      });
+
+      renderHook(() => useSetDefaultValues());
+
+      expect(mockSetContent).toHaveBeenCalledWith('test');
+      expect(mockSetShouldAutoSubmit).toHaveBeenCalledWith(false);
+      expect(mockSetShouldAutoSubmit).not.toHaveBeenCalledWith(true);
+    });
+
+    it('sets shouldAutoSubmit to true when location.state has autoSubmit and content', async () => {
+      const { useLocation } = await import('react-router');
+      vi.mocked(useLocation).mockReturnValue({
+        pathname: '/chat',
+        search: '',
+        hash: '',
+        state: { content: 'test', systemContext: 'prompt', autoSubmit: true },
         key: 'default',
       });
 
@@ -221,7 +238,7 @@ describe('useSetDefaultValues', () => {
       expect(mockSetContent).toHaveBeenCalledWith('テスト');
       expect(mockUpdateSystemContext).toHaveBeenCalledWith('プロンプト');
       expect(mockSetInputSystemContext).toHaveBeenCalledWith('プロンプト');
-      expect(mockSetShouldAutoSubmit).toHaveBeenCalledWith(true);
+      expect(mockSetShouldAutoSubmit).toHaveBeenCalledWith(false);
     });
   });
 });

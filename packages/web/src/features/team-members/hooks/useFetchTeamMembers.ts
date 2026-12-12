@@ -1,7 +1,7 @@
 import { ListTeamUsersResponse } from 'genai-web';
 import { useParams } from 'react-router';
 import useSWRInfinite from 'swr/infinite';
-import { teamApiFetcher } from '@/lib/fetcher';
+import { apiPath, teamApiFetcher } from '@/lib/fetcher';
 
 export const useFetchTeamMembers = () => {
   const { teamId } = useParams();
@@ -12,10 +12,10 @@ export const useFetchTeamMembers = () => {
     }
 
     if (pageIndex === 0) {
-      return `teams/${teamId}/users`;
+      return apiPath`teams/${teamId}/users`;
     }
 
-    return `teams/${teamId}/users?exclusiveStartKey=${previousPageData.lastEvaluatedKey}`;
+    return apiPath`teams/${teamId}/users?exclusiveStartKey=${previousPageData.lastEvaluatedKey}`;
   };
 
   return useSWRInfinite<ListTeamUsersResponse>(getKey, teamApiFetcher, {

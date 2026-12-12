@@ -1,16 +1,16 @@
 import { ListTeamExAppsResponse } from 'genai-web';
 import { useSWRConfig } from 'swr';
 import { unstable_serialize } from 'swr/infinite';
-import { teamApi } from '@/lib/fetcher';
+import { apiPath, teamApi } from '@/lib/fetcher';
 
 export const useDeleteTeamApp = () => {
   const { mutate } = useSWRConfig();
 
   return {
     deleteTeamApp: async (teamId: string, appId: string) => {
-      const key = unstable_serialize(() => `teams/${teamId}/exapps`);
+      const key = unstable_serialize(() => apiPath`teams/${teamId}/exapps`);
 
-      await teamApi.delete<void>(`teams/${teamId}/exapps/${appId}`);
+      await teamApi.delete<void>(apiPath`teams/${teamId}/exapps/${appId}`);
 
       await mutate(
         key,

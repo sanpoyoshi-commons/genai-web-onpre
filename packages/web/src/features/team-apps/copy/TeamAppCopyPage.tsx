@@ -5,7 +5,7 @@ import { preload } from 'swr';
 import { ProgressIndicator } from '@/components/ui/dads/ProgressIndicator';
 import { ErrorFallback } from '@/components/ui/ErrorFallback';
 import { LayoutBody } from '@/layout/LayoutBody';
-import { teamApiFetcher } from '@/lib/fetcher';
+import { apiPath, teamApiFetcher } from '@/lib/fetcher';
 import { TeamAppCopyContent } from './components/TeamAppCopyContent';
 
 export const TeamAppCopyPage = () => {
@@ -13,10 +13,10 @@ export const TeamAppCopyPage = () => {
 
   useEffect(() => {
     if (teamId) {
-      preload(`/teams/${teamId}`, teamApiFetcher);
+      preload(apiPath`/teams/${teamId}`, teamApiFetcher);
     }
     if (teamId && appId) {
-      preload(`/teams/${teamId}/exapps/${appId}`, teamApiFetcher);
+      preload(apiPath`/teams/${teamId}/exapps/${appId}`, teamApiFetcher);
     }
   }, [teamId, appId]);
 

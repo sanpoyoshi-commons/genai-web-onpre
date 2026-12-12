@@ -9,7 +9,7 @@ import {
   UpdateTitleRequest,
   UpdateTitleResponse,
 } from 'genai-web';
-import { ApiError, genUApi } from '@/lib/fetcher';
+import { ApiError, apiPath, genUApi } from '@/lib/fetcher';
 import { getAccessToken } from '@/lib/oidc';
 import { decomposeId } from '@/utils/decomposeId';
 
@@ -20,19 +20,19 @@ export const createChat = async () => {
 
 export const createMessages = async (_chatId: string, req: CreateMessagesRequest) => {
   const chatId = decomposeId(_chatId);
-  const res = await genUApi.post<CreateMessagesResponse>(`chats/${chatId}/messages`, req);
+  const res = await genUApi.post<CreateMessagesResponse>(apiPath`chats/${chatId}/messages`, req);
   return res.data;
 };
 
 export const deleteChat = async (chatId: string) => {
-  return genUApi.delete<void>(`chats/${chatId}`);
+  return genUApi.delete<void>(apiPath`chats/${chatId}`);
 };
 
 export const updateTitle = async (chatId: string, title: string) => {
   const req: UpdateTitleRequest = {
     title,
   };
-  const res = await genUApi.put<UpdateTitleResponse>(`chats/${chatId}/title`, req);
+  const res = await genUApi.put<UpdateTitleResponse>(apiPath`chats/${chatId}/title`, req);
   return res.data;
 };
 

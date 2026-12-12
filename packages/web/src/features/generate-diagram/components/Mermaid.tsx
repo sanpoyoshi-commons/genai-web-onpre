@@ -1,19 +1,8 @@
-import mermaid, { type MermaidConfig } from 'mermaid';
+import mermaid from 'mermaid';
 import { useCallback, useEffect, useState } from 'react';
+import { initializeMermaid } from '@/lib/mermaidConfig';
 
-const defaultConfig: MermaidConfig = {
-  // syntax error が dom node に勝手に追加されないようにする
-  // https://github.com/mermaid-js/mermaid/pull/4359
-  suppressErrorRendering: true,
-  securityLevel: 'antiscript', // SVG描画は許可しつつ script を無効化（LLM/外部API 出力対策）
-  fontFamily: 'monospace', // フォントファミリーを指定
-  fontSize: 16, // フォントサイズを指定
-  htmlLabels: true, // HTMLラベルを許可
-  theme: 'default', // mermaid 12 の既定は redux-color。従来の見た目を保つため明示する
-  look: 'classic', // mermaid 12 の既定は neo。従来の見た目を保つため明示する
-};
-
-mermaid.initialize(defaultConfig);
+initializeMermaid();
 
 type Props = {
   code: string;

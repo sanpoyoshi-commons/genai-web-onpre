@@ -1,6 +1,6 @@
 import { TeamUser } from 'genai-web';
 import useSWR from 'swr';
-import { teamApiFetcher } from '@/lib/fetcher';
+import { apiPath, teamApiFetcher } from '@/lib/fetcher';
 
 export const useFetchTeamMember = (
   teamId: string,
@@ -8,7 +8,7 @@ export const useFetchTeamMember = (
   options?: { suspense?: boolean },
 ) => {
   const { data, isLoading, error } = useSWR<TeamUser>(
-    `/teams/${teamId}/users/${userId}`,
+    apiPath`/teams/${teamId}/users/${userId}`,
     teamApiFetcher,
     {
       suspense: options?.suspense,

@@ -26,9 +26,10 @@ repos:
 
       # 依存の既知脆弱性。本リポの root package-lock.json のみを対象とする
       # （上流クラウド由来の参考マニフェストは対象外）。docker 未導入ならスキップ。
+      # 採用版 v2.6.0 は 2026-09-14 リリース。genai-e2e-onpre と同じ版・digest に固定する（latest は使わない）。
       - id: osv-scanner
         name: osv-scanner (deps)
-        entry: bash -c 'if command -v docker >/dev/null 2>&1; then docker run --rm -v "$PWD":/src ghcr.io/google/osv-scanner:latest scan source -L /src/package-lock.json; else echo "[pre-push] docker 未導入のため osv-scanner をスキップ"; fi'
+        entry: bash -c 'if command -v docker >/dev/null 2>&1; then docker run --rm -v "$PWD":/src ghcr.io/google/osv-scanner:v2.6.0@sha256:afd838850ac1a0fcc15ff4a041dc9ba11123c3f0d2666217a5f0fcf9222b55fa scan source -L /src/package-lock.json; else echo "[pre-push] docker 未導入のため osv-scanner をスキップ"; fi'
         language: system
         pass_filenames: false
         stages: [pre-push]

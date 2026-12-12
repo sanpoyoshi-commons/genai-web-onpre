@@ -15,6 +15,11 @@ import { produce } from 'immer';
 import { useEffect, useMemo } from 'react';
 import { SWRInfiniteKeyedMutator } from 'swr/infinite';
 import { createWithEqualityFn as create } from 'zustand/traditional';
+import {
+  forgetChatUsages,
+  forgetResponseUsage,
+  recordResponseUsage,
+} from '@/features/usage/stores/useResponseUsageStore';
 import { createChat, createMessages, predictStream, predictTitle } from '@/lib/chatApi';
 import { getS3Uri } from '@/lib/fileApi';
 import { findModelByModelId, MODELS } from '@/models';
@@ -122,6 +127,7 @@ const useChatStore = create<{
   };
 
   const initChat = (id: string, messages: UnrecordedMessage[], chat?: Chat) => {
+    forgetChatUsages(id);
     set((state) => {
       return {
         chats: produce(state.chats, (draft) => {
@@ -390,6 +396,7 @@ const useChatStore = create<{
     updateStopReason(id, '');
 
     const chatMessages = get().chats[id].messages;
+    forgetResponseUsage(id, chatMessages[chatMessages.length - 1]?.messageId);
 
     // slice の第二引数
     // - 続きを出力の場合は undefined (最後まで)
@@ -483,6 +490,12 @@ const useChatStore = create<{
           // SessionId
           if (payload.sessionId) {
             setSessionId(payload.sessionId);
+          }
+
+          // Usage of this response: kept in memory beside the message, never recorded
+          if (payload.usage) {
+            const last = get().chats[id].messages[get().chats[id].messages.length - 1];
+            recordResponseUsage(id, last?.messageId, payload.usage);
           }
         }
       }

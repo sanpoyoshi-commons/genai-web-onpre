@@ -1,17 +1,8 @@
-import mermaid, { type MermaidConfig } from 'mermaid';
+import mermaid from 'mermaid';
 import { useCallback, useEffect, useState } from 'react';
+import { initializeMermaid } from '@/lib/mermaidConfig';
 
-const defaultConfig: MermaidConfig = {
-  suppressErrorRendering: true,
-  securityLevel: 'antiscript',
-  fontFamily: 'monospace',
-  fontSize: 16,
-  htmlLabels: true,
-  theme: 'default',
-  look: 'classic', // mermaid 12 の既定は neo。従来の見た目を保つため明示する
-};
-
-mermaid.initialize(defaultConfig);
+initializeMermaid();
 
 type Props = {
   code: string;

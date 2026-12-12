@@ -1,13 +1,13 @@
 import { UpdateTeamRequest, UpdateTeamResponse } from 'genai-web';
 import { useSWRConfig } from 'swr';
-import { teamApi } from '@/lib/fetcher';
+import { apiPath, teamApi } from '@/lib/fetcher';
 
 export const useUpdateTeam = () => {
   const { mutate } = useSWRConfig();
 
   return {
     updateTeam: async (teamId: string, req: UpdateTeamRequest) => {
-      const res = await teamApi.put<UpdateTeamResponse>(`teams/${teamId}`, req);
+      const res = await teamApi.put<UpdateTeamResponse>(apiPath`teams/${teamId}`, req);
       return res.data;
     },
     mutateTeams: async () => {

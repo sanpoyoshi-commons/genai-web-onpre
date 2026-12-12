@@ -24,7 +24,38 @@ interface RequestOptions {
   headers?: Record<string, string>;
 }
 
+/**
+ * API のパスに値を埋めるときに使うタグ。埋めた値だけを encodeURIComponent する
+ * （例 apiPath`teams/${teamId}/users`）。値は URL の経路パラメータなど利用者が書き換えられる
+ * ところから来るため、値の中の `/`・`?`・`#` で行き先の API が変わらないようにする。
+ */
+// 値の型は、テンプレート文字列に直接埋めていたときと同じく null／undefined も受け、文字列にしてから encode する。
+export const apiPath = (
+  strings: TemplateStringsArray,
+  ...values: (string | number | boolean | null | undefined)[]
+): string =>
+  strings.reduce(
+    (path, part, index) =>
+      path + part + (index < values.length ? encodeURIComponent(String(values[index])) : ''),
+    '',
+  );
+
+// URL の解決（new URL）は `.`・`..` の段を畳み、`\` を `/` として扱う。`%2e` も `.` とみなされる。
+const DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
+
+/** パスが `.`・`..` の段や `#`・`\` を含むなら、送る前に止める（Bearer token を別の行き先へ付けない）。 */
+const assertSafeApiPath = (path: string): void => {
+  const pathPart = path.split('?')[0];
+  if (path.includes('#') || pathPart.includes('\\')) {
+    throw new Error(`Invalid API path: ${path}`);
+  }
+  if (pathPart.split('/').some((segment) => DOT_SEGMENT.test(segment))) {
+    throw new Error(`Invalid API path: ${path}`);
+  }
+};
+
 const buildUrl = (base: string, path: string, params?: RequestOptions['params']): string => {
+  assertSafeApiPath(path);
   const normalizedBase = base.endsWith('/') ? base.slice(0, -1) : base;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   // base が相対（例 `/api`）でも絶対 URL に解決する（nginx 同一オリジン配信）。

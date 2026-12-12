@@ -67,8 +67,10 @@ export const useSetDefaultValues = () => {
 
     setContent(content);
     setModelId(availableModels.includes(params.modelId ?? '') ? params.modelId! : defaultModelId);
-    // autoSubmit は location.state（LandingForm 等のプログラム遷移）優先・query param フォールバック。
-    const autoSubmit = locationState?.autoSubmit ?? params.autoSubmit === 'true';
+    // autoSubmit は location.state（LandingForm 等のアプリ内のプログラム遷移）からだけ受け付ける。
+    // URL のクエリは他サイトのリンクからでも作れるため、content / systemContext の下書きには使うが
+    // 送信のきっかけにはしない（利用者が送信ボタンを押す）。
+    const autoSubmit = locationState?.autoSubmit === true;
     setShouldAutoSubmit(autoSubmit && !!content.trim());
   }, [search, state]);
 };

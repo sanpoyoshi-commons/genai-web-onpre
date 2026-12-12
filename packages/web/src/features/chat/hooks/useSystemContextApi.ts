@@ -4,7 +4,7 @@ import {
   UpdateSystemContextTitleResponse,
 } from 'genai-web';
 import useSWR from 'swr';
-import { genUApi, genUApiFetcher } from '@/lib/fetcher';
+import { apiPath, genUApi, genUApiFetcher } from '@/lib/fetcher';
 import { decomposeId } from '@/utils/decomposeId';
 
 export const useSystemContextApi = () => {
@@ -18,12 +18,12 @@ export const useSystemContextApi = () => {
     },
     deleteSystemContext: async (_systemContextId: string) => {
       const systemContextId = decomposeId(_systemContextId);
-      return genUApi.delete<void>(`/systemcontexts/${systemContextId}`);
+      return genUApi.delete<void>(apiPath`/systemcontexts/${systemContextId}`);
     },
     updateSystemContextTitle: async (_systemContextId: string, title: string) => {
       const systemContextId = decomposeId(_systemContextId);
       const res = await genUApi.put<UpdateSystemContextTitleResponse>(
-        `systemcontexts/${systemContextId}/title`,
+        apiPath`systemcontexts/${systemContextId}/title`,
         {
           title,
         },

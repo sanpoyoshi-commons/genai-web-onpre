@@ -12,6 +12,7 @@ import { useExAppInvokeState } from '../hooks/useExAppInvokeState';
 import { getExAppHistoriesKey } from '../hooks/useFetchInvokedExAppHistories';
 import { ConversationHistory, GovAIFormDefaultValue, GovAIFormUIJson } from '../types';
 import { buildPayload } from '../utils/buildPayload';
+import { takeConversationHandoff } from '../utils/conversationHandoff';
 import { formatConversationHistory } from '../utils/formatConversationHistory';
 import { formatFileInfo } from '../utils/formatFileInfo';
 import { processFormFiles } from '../utils/processFormFiles';
@@ -69,12 +70,12 @@ export const ExAppForm = (props: Props) => {
   const [conversationHistory, setConversationHistory] = useState('');
 
   useEffect(() => {
-    const history = localStorage.getItem('history');
-    if (!history) {
+    // 開いている AI アプリの履歴のときだけ受け取る（別のアプリの履歴は読んだ時点で捨てる）。
+    const parsedHistory = takeConversationHandoff(exApp.teamId, exApp.exAppId);
+    if (!parsedHistory) {
       return;
     }
     try {
-      const parsedHistory = JSON.parse(history);
       setInvokeHistory(parsedHistory);
 
       const historyInputs = `
@@ -102,8 +103,6 @@ ${parsedHistory.outputs}
     } catch (e) {
       console.error(e);
     }
-
-    localStorage.removeItem('history');
   }, []);
 
   const onSubmit = async (data: FieldValues) => {

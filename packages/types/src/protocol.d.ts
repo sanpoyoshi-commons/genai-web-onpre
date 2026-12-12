@@ -4,12 +4,14 @@ import { Chat } from './chat';
 import { GenerateImageParams } from './image';
 import { Model, RecordedMessage, ToBeRecordedMessage, UnrecordedMessage } from './message';
 import { SystemContext } from './systemContext';
+import { LlmUsage } from './usage';
 
 export type StreamingChunk = {
   text: string;
   trace?: string;
   stopReason?: StopReason | 'error';
   sessionId?: string;
+  usage?: LlmUsage;
 };
 
 export type Pagination<T> = {

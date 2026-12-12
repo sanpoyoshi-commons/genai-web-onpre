@@ -14,7 +14,7 @@ import type {
   UpdateRagCollectionRequest,
 } from 'genai-web';
 import { extractStorageKey } from '@/lib/fileApi';
-import { genUApi, uploadToSignedUrl } from '@/lib/fetcher';
+import { apiPath, genUApi, uploadToSignedUrl } from '@/lib/fetcher';
 
 /**
  * ナレッジ集の API（-onpre 新規）。すべて embedding プロファイル（use case rag）の内側。
@@ -35,37 +35,33 @@ export const useKnowledgeApi = () => {
       return res.data;
     },
     updateCollection: async (collectionId: string, req: UpdateRagCollectionRequest) => {
-      const res = await genUApi.put<RagCollection>(
-        `rag/collections/${encodeURIComponent(collectionId)}`,
-        req,
-      );
+      const res = await genUApi.put<RagCollection>(apiPath`rag/collections/${collectionId}`, req);
       return res.data;
     },
     deleteCollection: async (collectionId: string) => {
-      await genUApi.delete<void>(`rag/collections/${encodeURIComponent(collectionId)}`);
+      await genUApi.delete<void>(apiPath`rag/collections/${collectionId}`);
     },
     listDocuments: async (collectionId: string) => {
       const res = await genUApi.get<ListRagDocumentsResponse>(
-        `rag/collections/${encodeURIComponent(collectionId)}/documents`,
+        apiPath`rag/collections/${collectionId}/documents`,
       );
       return res.data;
     },
     ingestDocument: async (collectionId: string, req: IngestRagDocumentRequest) => {
       const res = await genUApi.post<IngestRagDocumentResponse>(
-        `rag/collections/${encodeURIComponent(collectionId)}/documents`,
+        apiPath`rag/collections/${collectionId}/documents`,
         req,
       );
       return res.data;
     },
     deleteDocument: async (documentId: string) => {
-      await genUApi.delete<void>(`rag/documents/${encodeURIComponent(documentId)}`);
+      await genUApi.delete<void>(apiPath`rag/documents/${documentId}`);
     },
     /** 原本を上げて、api が読めるキーを返す。 */
     uploadOriginal: async (collectionId: string, file: File) => {
-      const signed = await genUApi.post<string>(
-        `rag/collections/${encodeURIComponent(collectionId)}/uploads`,
-        { filename: file.name },
-      );
+      const signed = await genUApi.post<string>(apiPath`rag/collections/${collectionId}/uploads`, {
+        filename: file.name,
+      });
       const signedUrl = signed.data;
       await uploadToSignedUrl(signedUrl, file, 'file/*');
       const bronzeKey = extractStorageKey(signedUrl);

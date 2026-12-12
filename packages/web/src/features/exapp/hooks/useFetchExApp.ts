@@ -1,10 +1,10 @@
 import { ExApp } from 'genai-web';
 import useSWR from 'swr';
-import { isApiError, teamApiFetcher } from '@/lib/fetcher';
+import { apiPath, isApiError, teamApiFetcher } from '@/lib/fetcher';
 
 export const useFetchExApp = (teamId: string, exAppId: string) => {
   const { data, isLoading, error } = useSWR<ExApp>(
-    `/teams/${teamId}/exapps/${exAppId}`,
+    apiPath`/teams/${teamId}/exapps/${exAppId}`,
     teamApiFetcher,
   );
 

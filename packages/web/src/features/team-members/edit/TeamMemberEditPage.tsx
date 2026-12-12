@@ -5,7 +5,7 @@ import { preload } from 'swr';
 import { ProgressIndicator } from '@/components/ui/dads/ProgressIndicator';
 import { ErrorFallback } from '@/components/ui/ErrorFallback';
 import { LayoutBody } from '@/layout/LayoutBody';
-import { teamApiFetcher } from '@/lib/fetcher';
+import { apiPath, teamApiFetcher } from '@/lib/fetcher';
 import { TeamMemberEditContent } from './components/TeamMemberEditContent';
 
 export const TeamMemberEditPage = () => {
@@ -13,10 +13,10 @@ export const TeamMemberEditPage = () => {
 
   useEffect(() => {
     if (teamId) {
-      preload(`/teams/${teamId}`, teamApiFetcher);
+      preload(apiPath`/teams/${teamId}`, teamApiFetcher);
     }
     if (teamId && userId) {
-      preload(`/teams/${teamId}/users/${userId}`, teamApiFetcher);
+      preload(apiPath`/teams/${teamId}/users/${userId}`, teamApiFetcher);
     }
   }, [teamId, userId]);
 

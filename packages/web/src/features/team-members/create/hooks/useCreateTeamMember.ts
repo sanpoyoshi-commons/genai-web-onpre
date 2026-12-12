@@ -1,7 +1,7 @@
 import { CreateTeamUserRequest, TeamUser } from 'genai-web';
 import { useParams } from 'react-router';
 import { useSWRConfig } from 'swr';
-import { teamApi } from '@/lib/fetcher';
+import { apiPath, teamApi } from '@/lib/fetcher';
 
 export const useCreateTeamMember = () => {
   const { teamId } = useParams();
@@ -9,14 +9,14 @@ export const useCreateTeamMember = () => {
 
   return {
     createTeamMember: async (teamId: string, req: CreateTeamUserRequest) => {
-      const res = await teamApi.post<TeamUser>(`teams/${teamId}/users`, req);
+      const res = await teamApi.post<TeamUser>(apiPath`teams/${teamId}/users`, req);
       return res.data;
     },
     mutateTeamMembers: async () => {
       await mutate(
         (key) => {
           if (typeof key === 'string') {
-            return key.startsWith(`teams/${teamId}/users`);
+            return key.startsWith(apiPath`teams/${teamId}/users`);
           }
           return false;
         },

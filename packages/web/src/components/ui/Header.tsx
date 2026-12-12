@@ -6,6 +6,7 @@ import {
   HamburgerWithLabelIcon,
 } from '@/components/ui/dads/HamburgerMenuButton';
 import { Logo } from '@/components/ui/Logo';
+import { clearConversationHandoff } from '@/features/exapp/utils/conversationHandoff';
 import { useAuth } from '@/hooks/useAuth';
 import { logout } from '@/lib/oidc';
 
@@ -30,6 +31,8 @@ export const Header = (props: Props) => {
     for (const key of cache.keys()) {
       cache.delete(key);
     }
+    // AI アプリの「会話を続ける」で預けた履歴を、次の利用者に残さない
+    clearConversationHandoff();
     navigate('/signed-out', { replace: true });
     logout();
   };
